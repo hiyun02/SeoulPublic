@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="keywords" content="airbnb, booking, city guide, directory, events, hotel booking, listings, marketing, places, restaurant, restaurant">
+    <meta name="description" content="Guido - Directory & Listing HTML Template">
+    <meta name="CreativeLayers" content="ATFN">
+    <!-- css file -->
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashbord_navitaion.css">
+    <!-- Responsive stylesheet -->
+    <link rel="stylesheet" href="/css/responsive.css">
+    <!-- Title -->
+    <title>Guido - Directory & Listing HTML Template</title>
+    <!-- Favicon -->
+    <link href="/images/favicon.ico" sizes="128x128" rel="shortcut icon" type="image/x-icon" />
+    <link href="/images/favicon.ico" sizes="128x128" rel="shortcut icon" />
+
+    <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+    <!--[if lt IE 9]>
+    <![endif]-->
+
+
+
+
+    <link href="/fullcalendar-5.11.0/lib/main.css" rel="stylesheet">
+    <script src="/fullcalendar-5.11.0/lib/main.js"></script>
+    <script src="/fullcalendar-5.11.0/lib/locales/ko.js"></script>
+    <script src="/notice/js/jquery-3.6.0.min.js"></script>
+
+
+
+    <script th:inline="javascript">
+        var rList = [[${rList}]]; // 배열 초기화
+        document.addEventListener('DOMContentLoaded', function() {
+            var calendarEl = document.getElementById('calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl,
+                {
+
+                    nowIndicator: true, // 현재 시간 마크
+                    locale: 'ko', // 한국어 설정
+
+
+                    initialView: 'dayGridMonth',// 초기 로드 될때 보이는 캘린더 화면(기본 설정: 달)
+                    headerToolbar: {
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'myCustomButton'   //'dayGridMonth,timeGridWeek,timeGridDay'
+                    },
+                    customButtons: {
+                        myCustomButton: {
+
+                            // 새로운 모달창 만들기
+                            //https://fullcalendar.io/docs/customButtons
+                            text: '오늘의 공부일기 작성하기',
+                            click: function() {
+
+                                modal.style.display = "block";
+
+                            }
+                        }
+                    },
+
+                    // 눌렀을 떄 클릭이벤트 설정
+                    dateClick: function (info) {
+
+
+
+                        // Ajax 호출해서 글 상세보기
+                        $.ajax({
+                            //작성함수
+                                url: "/calendar/info",
+                                type: "GET",
+                                // contentType: "application/json",
+                                dataType: "JSON", // 전송 결과는 JSON으로 받기
+                                data: {"EditDate" : info.dateStr},
+                                success: function (json) {
+
+                                    if(json.title) {
+
+                                        editTitle.value = json['title']
+                                        editContents.value = json['contents']
+                                        seq.value = json['calendarSeq']
+                                        dateEdit.value = info.dateStr;
+                                        edmit.style.display = "block";
+                                    }
+                                }
+                            }
+                        )
+                    },
+
+                    eventClick: function () {
+
+                    },
+
+
+                    // events: [
+                    //     $.ajax({
+                    //         type: "GET",
+                    //         url: "/calendars",
+                    //         success: function (response) {
+                    //             for (i = 0; i < response.length; i++) {
+                    //                 console.log(response[i])
+                    //                 calendar.addEvent({
+                    //                     title: response[i]['title'],
+                    //                     start: response[i]['start'],
+                    //                     end: response[i]['end']
+                    //                 });
+                    //             }
+                    //         }
+                    //     })
+                    //
+                    // ]
+
+                    events: [ // 조회함수
+                        $(document).ready(function() {
+                            $.ajax({
+                                type: "POST",
+                                url: "/calendar/list",
+                                success: function (response) {
+                                    for (i = 0; i < response.length; i++) {
+                                        // console.log(response[i])
+                                        calendar.addEvent({
+                                            title: response[i]['title'],
+                                            start: response[i]['date'],
+                                            end: response[i]['date']
+                                        });
+                                    }
+                                }
+                            })
+                        })
+
+                    ]
+
+
+
+
+
+
+
+        });
+            calendar.render();
+        });
+    </script>
+
+
+
+
+    <script>
+    function insert() {// 삽입 함수
+
+            let f = document.getElementById("f"); // form 태그
+
+            if (f.title.value == "") {
+                alert("제목을 입력하시기 바랍니다.");
+                return;
+            }
+
+            if (f.contents.value == "") {
+                alert("내용을 입력하시기 바랍니다.");
+                return;
+            }
+            // if (f.date.value == "") {
+            //     alert(" 날짜를 입력하시기 바랍니다.");
+            //     return;
+            // }
+
+
+            // Ajax 호출해서 글 등록하기
+            $.ajax({ //작성함수
+                    url: "/calendar/insert",
+                    type: "POST", // 전송방식은 Post
+                    // contentType: "application/json",
+                    dataType: "JSON", // 전송 결과는 JSON으로 받기
+                    data: $("#f").serialize(), // form 태그 내 input 등 객체를 자동으로 전송할 형태로 변경하기
+                    success: function (json) { // /notice/noticeInsert 호출이 성공했다면..
+                        alert(json.msg); // 메시지 띄우기
+                        reloadCalendar();
+                    }
+                }
+            )
+        }
+
+
+    function Edit() {
+
+        let e = document.getElementById("c"); // form 태그
+
+        if (e.editTitle.value == "") {
+            alert("제목을 입력하시기 바랍니다.");
+            return;
+        }
+
+        if (e.editContents.value == "") {
+            alert("내용을 입력하시기 바랍니다.");
+            return;
+        }
+
+        let c = document.getElementById("c"); // form 태그
+
+
+
+        // Ajax 호출해서 글 등록하기
+        $.ajax({ //작성함수
+                url: "/calendar/update",
+                type: "POST", // 전송방식은 Post
+                // contentType: "application/json",
+                dataType: "JSON", // 전송 결과는 JSON으로 받기
+                // data: $("#c").serialize(), // form 태그 내 input 등 객체를 자동으로 전송할 형태로 변경하기
+                data: $("#c").serialize(), // form 태그 내 input 등 객체를 자동으로 전송할 형태로 변경하기
+                success: function (json) { // /notice/noticeInsert 호출이 성공했다면..
+                    alert(json.msg); // 메시지 띄우기
+                    modalEd.style.display.none();
+                    reloadCalendar();
+                }
+            }
+        )
+
+
+    }
+
+
+    function Delete() {
+
+
+        // Ajax 호출해서 글 등록하기
+        $.ajax({ //작성함수
+                url: "/calendar/delete",
+                type: "POST", // 전송방식은 Post
+                // contentType: "application/json",
+                dataType: "JSON", // 전송 결과는 JSON으로 받기
+                // data: $("#c").serialize(), // form 태그 내 input 등 객체를 자동으로 전송할 형태로 변경하기
+            data: $("#c").serialize(), // form 태그 내 input 등 객체를 자동으로 전송할 형태로 변경하기
+            success: function (json) { // /notice/noticeInsert 호출이 성공했다면..
+                    alert(json.msg); // 메시지 띄우기
+                modalEd.style.display.none();
+                reloadCalendar();
+            }
+            }
+        )
+
+
+    }
+
+
+    function reloadCalendar() { //부분리로드 함수
+        let calendarDiv = document.getElementById("calendar");
+        if (calendarDiv) {
+            calendarDiv.innerHTML = calendarDiv.innerHTML;
+        }
+    }
+
+
+    if (window.location.search) { //url에 파라미터값 안 붙일수 있도록 막기
+        history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    // 링크 클릭 시 파라미터 제거
+    const links = document.querySelectorAll('a');
+    links.forEach((link) => {
+        link.addEventListener('click', (event) => {
+            event.preventDefault();
+            const url = new URL(link.href);
+            history.pushState({}, document.title, url.pathname);
+            // 필요에 따라 다른 동작을 수행할 수 있습니다.
+        });
+    });
+
+
+    </script>
+
+
+    <style>
+        #calendar{
+            width: 500%;
+        }
+        /* 모달 스타일 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+
+        /* 모달 콘텐츠 스타일 */
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+        }
+
+        /* 모달 닫기 버튼 스타일 */
+        .close {
+            color: #aaa;
+            float: left;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        /* 모달 닫기 버튼 호버 스타일 */
+        .close:focus {
+            color: black;
+        }
+
+        .my_listings {
+            position: relative;
+            z-index: 0;
+        }
+    </style>
+
+
+
+
+</head>
+<body>
+<div th:replace="~{Common/headr.html :: header}"></div>
+
+
+
+
+
+
+
+<section class="inner_page_breadcrumb">
+    <div class="container" >
+        <div class="row justify-content-center">
+            <div class="col-xl-6">
+                <div class="breadcrumb_content">
+                    <h2 class="breadcrumb_title">공부 일정</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="#">공부 일기</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">공부시간 측정</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+
+
+
+    <!-- Our Dashbord -->
+    <section class="our-dashbord dashbord bgc-f4">
+        <div class="container">
+            <div class="row">
+
+                <div class="col-lg-12 mb15">
+                    <div class="breadcrumb_content style2">
+                        <h2 class="breadcrumb_title float-left">공부일기</h2>
+                        <p class="float-right">오늘 하루 열심히 하셨나요?</p>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="my_listings">
+                <div class="row">
+                    <div id='calendar'></div>
+                    </div>
+
+                </div>
+            </div>
+    </section>
+
+    <div th:replace="~{main/Calednarinsert :: modalInsert}"></div>
+    <div th:replace="~{main/CalendarEdmit :: modalEd}"></div>
+
+<!--    삽입 모달창-->
+
+        <script>
+
+
+            // 모달 가져오기
+            var modal = document.getElementById("modal");
+
+            // 모달 닫기 버튼 가져오기
+            var closeBtn = document.getElementsByClassName("close")[0];
+            var EdcloseBtn = document.getElementsByClassName("close")[1];
+
+
+
+            // 모달 닫기 버튼 클릭 시 모달 닫기
+            closeBtn.onclick = function() {
+                modal.style.display = "none";
+            }
+
+            // 모달 바깥 영역 클릭 시 모달 닫기
+            window.onclick = function(event) {
+                if (event.target == modal) {
+                    modal.style.display = "none";
+                }
+            }
+
+
+            var edmit = document.getElementById("modalEd");
+
+
+            EdcloseBtn.onclick = function() {
+                edmit.style.display = "none";
+            }
+
+            // 모달 바깥 영역 클릭 시 모달 닫기
+            window.onclick = function(event) {
+                if (event.target == edmit) {
+                    edmit.style.display = "none";
+                }
+            }
+
+
+
+                document.addEventListener("DOMContentLoaded", function() {
+                var dateInput = document.getElementById("dateInput");
+                var currentDate = new Date().toISOString().slice(0, 10);
+                dateInput.value = currentDate;
+            });
+
+
+
+
+
+        </script>
+
+
+
+
+    <!-- Wrapper End -->
+<script src="/js/jquery-3.6.0.js"></script>
+<script src="/js/jquery-migrate-3.0.0.min.js"></script>
+<script src="/js/popper.min.js"></script>
+<script src="/js/bootstrap.min.js"></script>
+<script src="/js/jquery.mmenu.all.js"></script>
+<script src="/js/ace-responsive-menu.js"></script>
+<script src="/js/bootstrap-select.min.js"></script>
+<script src="/js/snackbar.min.js"></script>
+<script src="/js/simplebar.js"></script>
+<script src="/js/parallax.js"></script>
+<script src="/js/scrollto.js"></script>
+<script src="/js/jquery-scrolltofixed-min.js"></script>
+<script src="/js/jquery.counterup.js"></script>
+<script src="/js/wow.min.js"></script>
+<script src="/js/progressbar.js"></script>
+<script src="/js/slider.js"></script>
+<script src="/js/timepicker.js"></script>
+<script src="/js/wow.min.js"></script>
+<script src="/js/dashboard-script.js"></script>
+<!-- Custom script for all pages -->
+<script src="/js/script.js"></script>
+</body>
+</html>
